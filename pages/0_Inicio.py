@@ -1,4 +1,3 @@
-
 import streamlit as st
 
 # =====================================================
@@ -26,14 +25,18 @@ h1 {
     color: #173B65;
     font-size: 23px;
     font-weight: 750;
-    min-height: 75px;
+    min-height: 65px;
 }
 
 .tarjeta-descripcion {
     color: #64748B;
     font-size: 16px;
     line-height: 1.65;
-    min-height: 145px;
+    min-height: 115px;
+}
+
+div[data-testid="stVerticalBlockBorderWrapper"] {
+    border-radius: 12px;
 }
 
 </style>
@@ -41,7 +44,40 @@ h1 {
 
 
 # =====================================================
-# 2. ENCABEZADO
+# 2. ENCABEZADO PRINCIPAL
+# =====================================================
+
+st.markdown("""
+<div style="
+    background: linear-gradient(110deg, #153653 0%, #286B9B 100%);
+    padding: 35px;
+    border-radius: 16px;
+    margin-bottom: 40px;
+    color: white;
+">
+
+    <div style="
+        font-size: 30px;
+        font-weight: 800;
+        color: white;
+        margin-bottom: 22px;
+    ">
+        DASHBOARD DE GESTIÓN DE MATERIAS PRIMAS
+    </div>
+
+    <div style="
+        font-size: 17px;
+        color: #FFFFFF;
+    ">
+        ENAEX CHILE | Planificación, consumo y análisis de precios
+    </div>
+
+</div>
+""", unsafe_allow_html=True)
+
+
+# =====================================================
+# 3. TÍTULO Y DESCRIPCIÓN
 # =====================================================
 
 st.markdown(
@@ -65,7 +101,7 @@ st.markdown(
 
 
 # =====================================================
-# 3. TARJETAS
+# 4. TARJETAS DE NAVEGACIÓN
 # =====================================================
 
 col1, col2, col3 = st.columns(3, gap="large")
@@ -77,7 +113,7 @@ col1, col2, col3 = st.columns(3, gap="large")
 
 with col1:
 
-    with st.container(border=True, height=440):
+    with st.container(border=True, height=310):
 
         st.markdown("## 🏭")
 
@@ -90,8 +126,8 @@ with col1:
             """
             <div class="tarjeta-descripcion">
                 Consulta los indicadores de inventario,
-                cobertura, nivel de servicio y situación
-                de las materias primas de PRILLEX.
+                cobertura, nivel de servicio y situación de
+                las materias primas de PRILLEX.
             </div>
             """,
             unsafe_allow_html=True
@@ -109,7 +145,7 @@ with col1:
 
 with col2:
 
-    with st.container(border=True, height=440):
+    with st.container(border=True, height=310):
 
         st.markdown("## 📊")
 
@@ -123,7 +159,7 @@ with col2:
             <div class="tarjeta-descripcion">
                 Analiza el comportamiento histórico del
                 consumo, sus variaciones mensuales y las
-                tendencias de las materias primas.
+                proyecciones de las materias primas.
             </div>
             """,
             unsafe_allow_html=True
@@ -141,7 +177,7 @@ with col2:
 
 with col3:
 
-    with st.container(border=True, height=440):
+    with st.container(border=True, height=310):
 
         st.markdown("## 📈")
 
@@ -169,7 +205,7 @@ with col3:
 
 
 # =====================================================
-# 4. PIE DE PÁGINA
+# 5. PIE DE PÁGINA
 # =====================================================
 
 st.markdown(
