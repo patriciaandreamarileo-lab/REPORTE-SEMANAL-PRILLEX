@@ -43,11 +43,12 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
 """, unsafe_allow_html=True)
 
 
+
 # =====================================================
 # 2. ENCABEZADO PRINCIPAL
 # =====================================================
 
-st.markdown("""
+st.html("""
 <div style="
     background: linear-gradient(110deg, #153653 0%, #286B9B 100%);
     padding: 35px;
@@ -73,7 +74,7 @@ st.markdown("""
     </div>
 
 </div>
-""", unsafe_allow_html=True)
+""")
 
 
 # =====================================================
