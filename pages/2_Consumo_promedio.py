@@ -609,53 +609,51 @@ else:
         "del archivo de consumo desde GitHub."
     )
 
+
 # =====================================================
 # 13. ENCABEZADO PRILLEX
 # =====================================================
 
-st.markdown(
-    """
+html_encabezado = """
+<div style="
+    background: linear-gradient(110deg, #153653 0%, #286B9B 100%);
+    padding: 35px;
+    border-radius: 16px;
+    margin-top: 20px;
+    margin-bottom: 25px;
+">
     <div style="
-        background:linear-gradient(110deg,#153653 0%,#286B9B 100%);
-        padding:35px;
-        border-radius:16px;
-        margin-top:20px;
-        margin-bottom:25px;
+        font-size: 13px;
+        font-weight: bold;
+        color: #FFFFFF;
+        letter-spacing: 2px;
     ">
-
-        <div style="
-            font-size:13px;
-            font-weight:bold;
-            color:#FFFFFF;
-            letter-spacing:2px;
-        ">
-            ANÁLISIS INDIVIDUAL
-        </div>
-
-        <div style="
-            font-size:34px;
-            font-weight:750;
-            color:#FFFFFF;
-            margin-top:20px;
-        ">
-            PRILLEX
-        </div>
-
-        <div style="
-            font-size:17px;
-            color:#FFFFFF;
-            margin-top:20px;
-        ">
-            Mejillones | Enaex Chile | Centro E002
-        </div>
-
+        ANÁLISIS INDIVIDUAL
     </div>
-    """,
+
+    <div style="
+        font-size: 34px;
+        font-weight: 750;
+        color: #FFFFFF;
+        margin-top: 20px;
+    ">
+        PRILLEX
+    </div>
+
+    <div style="
+        font-size: 17px;
+        color: #FFFFFF;
+        margin-top: 20px;
+    ">
+        Mejillones | Enaex Chile | Centro E002
+    </div>
+</div>
+"""
+
+st.markdown(
+    html_encabezado,
     unsafe_allow_html=True
 )
-
-st.divider()
-
 
 # =====================================================
 # 14. BUSCADOR DE MATERIAS PRIMAS
