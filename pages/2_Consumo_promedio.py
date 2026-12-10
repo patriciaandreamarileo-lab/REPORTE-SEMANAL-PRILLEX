@@ -565,6 +565,7 @@ if catalogo.empty:
     st.stop()
 
 
+
 # =====================================================
 # 12. ENCABEZADO Y FECHA DE ACTUALIZACIÓN
 # =====================================================
@@ -582,28 +583,22 @@ fecha_actualizacion_consumo = obtener_fecha_actualizacion_github(
 
 if fecha_actualizacion_consumo:
 
-    st.markdown(
-        f"""
-        <div class="fecha-actualizacion">
-
-            <div class="fecha-icono">
-                🕒
-            </div>
-
-            <div style="flex:1;">
-
-                <div class="fecha-titulo">
-                    ÚLTIMA ACTUALIZACIÓN DEL CONSUMO
-                </div>
-
-                <div class="fecha-valor">
-                    {fecha_actualizacion_consumo}
-                </div>
-
-            </div>
-
+    html_fecha = f"""
+<div class="fecha-actualizacion">
+    <div class="fecha-icono">🕒</div>
+    <div style="flex:1;">
+        <div class="fecha-titulo">
+            ÚLTIMA ACTUALIZACIÓN DEL CONSUMO
         </div>
-        """,
+        <div class="fecha-valor">
+            {fecha_actualizacion_consumo}
+        </div>
+    </div>
+</div>
+"""
+
+    st.markdown(
+        html_fecha,
         unsafe_allow_html=True
     )
 
@@ -613,7 +608,6 @@ else:
         "No fue posible obtener la fecha de actualización "
         "del archivo de consumo desde GitHub."
     )
-
 
 # =====================================================
 # 13. ENCABEZADO PRILLEX
