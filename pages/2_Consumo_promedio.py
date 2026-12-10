@@ -1,9 +1,12 @@
 import streamlit as st
 import pandas as pd
 import plotly.express as px
+import plotly.graph_objects as go
+import requests
 
 from io import BytesIO
 from datetime import datetime, date
+from zoneinfo import ZoneInfo
 from openpyxl import load_workbook
 from modules.github_storage import gh_leer
 
@@ -48,6 +51,33 @@ div[data-testid="stMetric"] {
     border: 1px solid #E2E8F0;
 }
 
+.fecha-actualizacion {
+    background: linear-gradient(110deg, #153653 0%, #286B9B 100%);
+    padding: 18px 25px;
+    border-radius: 12px;
+    margin-top: 18px;
+    margin-bottom: 25px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    box-shadow: 0 3px 10px rgba(21, 54, 83, 0.15);
+}
+
+.fecha-actualizacion-titulo {
+    color: #FFFFFF;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+}
+
+.fecha-actualizacion-valor {
+    color: #FFFFFF;
+    font-size: 23px;
+    font-weight: 800;
+}
+
 </style>
 """, unsafe_allow_html=True)
 
@@ -76,20 +106,67 @@ def cargar_consumo():
 
 
 # =====================================================
-# 3.1 CARGAR INFORMACIÓN DE STOCK Y CONSUMO DEL MRP
+# 3.1 FECHA DE ÚLTIMA ACTUALIZACIÓN EN GITHUB
+# =====================================================
+
+@st.cache_data(ttl=300)
+def obtener_fecha_actualizacion_github(ruta):
+
+    try:
+
+        token = st.secrets.get("GITHUB_TOKEN")
+        repositorio = st.secrets.get("GITHUB_REPO")
+        rama = st.secrets.get("GITHUB_BRANCH", "main")
+
+        if not token or not repositorio:
+            return None
+
+        url = f"https://api.github.com/repos/{repositorio}/commits"
+
+        respuesta = requests.get(
+            url,
+            headers={
+                "Authorization": f"Bearer {token}",
+                "Accept": "application/vnd.github+json",
+                "X-GitHub-Api-Version": "2022-11-28"
+            },
+            params={
+                "path": ruta,
+                "sha": rama,
+                "per_page": 1
+            },
+            timeout=20
+        )
+
+        respuesta.raise_for_status()
+
+        commits = respuesta.json()
+
+        if not commits:
+            return None
+
+        fecha_utc = commits[0]["commit"]["committer"]["date"]
+
+        fecha = datetime.fromisoformat(
+            fecha_utc.replace("Z", "+00:00")
+        )
+
+        fecha_chile = fecha.astimezone(
+            ZoneInfo("America/Santiago")
+        )
+
+        return fecha_chile.strftime("%d/%m/%Y %H:%M")
+
+    except Exception:
+        return None
+
+
+# =====================================================
+# 3.2 CARGAR INFORMACIÓN DE STOCK Y CONSUMO DEL MRP
 # =====================================================
 
 @st.cache_data(ttl=300)
 def cargar_datos_mrp():
-
-    """
-    Lee la hoja MRP del archivo XLSM almacenado en GitHub.
-
-    Obtiene:
-    - Stock Actual: columna W.
-    - Consumo acumulado: fila Cons. Acu.
-    - Mes de actualización: fecha de la fila 6.
-    """
 
     contenido = gh_leer(RUTA_MRP)
 
@@ -112,10 +189,6 @@ def cargar_datos_mrp():
             )
 
         hoja = libro["MRP"]
-
-        # -------------------------------------------------
-        # IDENTIFICAR FECHA DE ACTUALIZACIÓN
-        # -------------------------------------------------
 
         fechas_actualizacion = [
             valor
@@ -140,10 +213,6 @@ def cargar_datos_mrp():
             fecha_actualizacion.year,
             fecha_actualizacion.month
         )
-
-        # -------------------------------------------------
-        # IDENTIFICAR COLUMNA DEL MES ACTUAL
-        # -------------------------------------------------
 
         encabezados = next(
             hoja.iter_rows(
@@ -173,20 +242,7 @@ def cargar_datos_mrp():
                 "con la fecha de actualización del MRP."
             )
 
-        # -------------------------------------------------
-        # LEER MATERIAS PRIMAS
-        # -------------------------------------------------
-
         resultados = {}
-
-        # Estructura de la hoja MRP:
-        #
-        # A  = Centro
-        # B  = Material
-        # D  = UM
-        # W  = Stock Actual
-        # AA = Tipo de fila (Cons. Proy, Cons. Acu, etc.)
-        # AB en adelante = Valores mensuales
 
         for fila in hoja.iter_rows(
             min_row=9,
@@ -244,10 +300,6 @@ def cargar_datos_mrp():
                     "unidad": unidad
                 }
 
-            # ---------------------------------------------
-            # STOCK ACTUAL
-            # ---------------------------------------------
-
             if stock_actual is not None:
 
                 try:
@@ -255,15 +307,10 @@ def cargar_datos_mrp():
                     valor_stock = float(stock_actual)
 
                     if resultados[codigo]["stock_actual"] is None:
-
                         resultados[codigo]["stock_actual"] = valor_stock
 
                 except (TypeError, ValueError):
                     pass
-
-            # ---------------------------------------------
-            # CONSUMO ACUMULADO
-            # ---------------------------------------------
 
             if tipo_normalizado == "CONSACU":
 
@@ -293,23 +340,14 @@ def cargar_datos_mrp():
         )
 
     finally:
-
         libro.close()
 
 
 # =====================================================
-# 3.2 OBTENER DATOS DEL MATERIAL SELECCIONADO
+# 3.3 OBTENER DATOS DEL MATERIAL SELECCIONADO
 # =====================================================
 
 def obtener_datos_mrp_material(codigo_material):
-
-    """
-    Devuelve:
-    - Stock actual.
-    - Consumo acumulado.
-    - Unidad de medida.
-    - Fecha de actualización del MRP.
-    """
 
     datos_mrp, fecha_mrp = cargar_datos_mrp()
 
@@ -321,7 +359,6 @@ def obtener_datos_mrp_material(codigo_material):
     informacion = datos_mrp.get(codigo)
 
     if informacion is None:
-
         return None, None, None, fecha_mrp
 
     return (
@@ -347,6 +384,7 @@ with col_actualizar:
 
         cargar_consumo.clear()
         cargar_datos_mrp.clear()
+        obtener_fecha_actualizacion_github.clear()
 
         st.rerun()
 
@@ -410,8 +448,6 @@ if faltantes:
 
 datos = datos_originales.copy()
 
-# Limpiar códigos de materiales
-
 datos["Material"] = (
     datos["Material"]
     .astype(str)
@@ -419,16 +455,12 @@ datos["Material"] = (
     .str.replace(r"\.0$", "", regex=True)
 )
 
-# Limpiar centro
-
 datos["Centro"] = (
     datos["Centro"]
     .astype(str)
     .str.strip()
     .str.upper()
 )
-
-# Filtrar PRILLEX
 
 datos = datos[
     datos["Centro"] == CENTRO_PRILLEX
@@ -444,8 +476,6 @@ if datos.empty:
     st.stop()
 
 
-# Normalizar clases de movimiento
-
 datos["Clase de movimiento"] = (
     datos["Clase de movimiento"]
     .astype(str)
@@ -453,20 +483,14 @@ datos["Clase de movimiento"] = (
     .str.strip()
 )
 
-# Considerar exclusivamente movimientos 261 y 262
-
 datos = datos[
     datos["Clase de movimiento"].isin(["261", "262"])
 ].copy()
-
-# Convertir cantidades
 
 datos["Ctd.en UM entrada"] = pd.to_numeric(
     datos["Ctd.en UM entrada"],
     errors="coerce"
 ).fillna(0)
-
-# Convertir fechas
 
 datos["Fecha contabiliz."] = pd.to_datetime(
     datos["Fecha contabiliz."],
@@ -478,7 +502,6 @@ datos = datos.dropna(
     subset=["Fecha contabiliz."]
 ).copy()
 
-# Limpiar descripciones
 
 if "Descripción material" in datos.columns:
 
@@ -493,10 +516,8 @@ else:
 
     datos["Descripción material"] = ""
 
-# Limpiar unidad de medida
 
 if "Un.medida de entrada" not in datos.columns:
-
     datos["Un.medida de entrada"] = "Sin unidad"
 
 datos["Un.medida de entrada"] = (
@@ -544,6 +565,37 @@ st.markdown(
     "Análisis histórico de los movimientos y consumo "
     "de materias primas de PRILLEX."
 )
+
+
+# FECHA DE ÚLTIMA ACTUALIZACIÓN
+
+fecha_actualizacion_consumo = obtener_fecha_actualizacion_github(
+    RUTA_CONSUMO
+)
+
+if fecha_actualizacion_consumo:
+
+    st.markdown(
+        f"""
+        <div class="fecha-actualizacion">
+            <div class="fecha-actualizacion-titulo">
+                🕒 ÚLTIMA ACTUALIZACIÓN DEL CONSUMO
+            </div>
+            <div class="fecha-actualizacion-valor">
+                {fecha_actualizacion_consumo}
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+
+else:
+
+    st.warning(
+        "No fue posible obtener la fecha de actualización "
+        "del archivo de consumo desde GitHub."
+    )
+
 
 encabezado_html = (
     '<div style="background:linear-gradient(110deg,#153653 0%,#286B9B 100%);'
@@ -710,11 +762,6 @@ datos_material["Mes"] = (
     .dt.to_period("M")
 )
 
-# Se conserva el signo original de SAP.
-# 261 normalmente registra cantidades negativas.
-# 262 registra anulaciones positivas.
-# El negativo de la suma representa el consumo neto.
-
 consumo_mensual = (
     datos_material
     .groupby("Mes", as_index=False)
@@ -739,15 +786,6 @@ consumo_mensual = consumo_mensual.sort_values("Fecha")
 # =====================================================
 # 14. INDICADORES DEL MATERIAL
 # =====================================================
-
-# Los dos primeros indicadores se obtienen directamente
-# de la hoja MRP del Excel:
-#
-# - Stock Actual: columna W de la fila principal.
-# - Consumo real a la fecha: fila Cons. Acu.
-#   en la columna correspondiente al mes de actualización.
-#
-# El tercer indicador se mantiene desde los movimientos SAP.
 
 cantidad_movimientos = len(datos_material)
 
@@ -782,10 +820,6 @@ unidad_mostrar = (
 col1, col2, col3 = st.columns(3)
 
 
-# -----------------------------------------------------
-# PRIMERA TARJETA: STOCK ACTUAL
-# -----------------------------------------------------
-
 if stock_actual_mrp is not None:
 
     col1.metric(
@@ -801,10 +835,6 @@ else:
     )
 
 
-# -----------------------------------------------------
-# SEGUNDA TARJETA: CONSUMO REAL A LA FECHA
-# -----------------------------------------------------
-
 if consumo_acumulado_mrp is not None:
 
     col2.metric(
@@ -819,10 +849,6 @@ else:
         "No disponible"
     )
 
-
-# -----------------------------------------------------
-# TERCERA TARJETA: MOVIMIENTOS SAP
-# -----------------------------------------------------
 
 col3.metric(
     "Movimientos SAP",
@@ -985,7 +1011,6 @@ st.caption(
 st.divider()
 
 
-
 # =====================================================
 # 17. PROYECCIÓN DE CONSUMO CON PROMEDIO MÓVIL
 # =====================================================
@@ -1001,10 +1026,6 @@ st.markdown(
 
 if len(consumo_mensual) >= 3:
 
-    # -------------------------------------------------
-    # 1. ORDENAR LOS CONSUMOS REALES
-    # -------------------------------------------------
-
     reales = (
         consumo_mensual[
             ["Mes", "Fecha", "Consumo"]
@@ -1013,38 +1034,22 @@ if len(consumo_mensual) >= 3:
         .copy()
     )
 
-    # Último mes real disponible
     ultimo_mes = reales["Mes"].max()
-
-    # Últimos tres meses reales
-    ultimos_tres = reales.tail(3)
-
-    # -------------------------------------------------
-    # 2. CALCULAR PROYECCIÓN CON PROMEDIO MÓVIL
-    # -------------------------------------------------
-
-    # Guardar los valores reales y proyectados.
-    # Cada nueva proyección se incorpora a esta lista.
 
     historial_consumo = reales["Consumo"].tolist()
 
     proyecciones = []
 
-    # Proyectar los siguientes tres meses
     for i in range(1, 4):
 
-        # Tomar los últimos tres valores disponibles
         ultimos_valores = historial_consumo[-3:]
 
-        # Calcular promedio móvil
         promedio_movil = sum(ultimos_valores) / 3
 
-        # Calcular mes proyectado
         mes_proyectado = ultimo_mes + i
 
         fecha_proyectada = mes_proyectado.to_timestamp()
 
-        # Guardar resultado
         proyecciones.append({
             "Mes": mes_proyectado,
             "Fecha": fecha_proyectada,
@@ -1052,15 +1057,12 @@ if len(consumo_mensual) >= 3:
             "Tipo": "Proyección"
         })
 
-        # Incorporar la proyección al historial
-        # para calcular el siguiente mes
         historial_consumo.append(promedio_movil)
 
     datos_futuros = pd.DataFrame(proyecciones)
 
-    # -------------------------------------------------
-    # 3. PREPARAR SERIE REAL
-    # -------------------------------------------------
+
+    # PREPARAR SERIE REAL
 
     reales_grafico = reales[
         ["Fecha", "Consumo"]
@@ -1068,13 +1070,8 @@ if len(consumo_mensual) >= 3:
 
     reales_grafico["Tipo"] = "Consumo real"
 
-    # -------------------------------------------------
-    # 4. PREPARAR SERIE PROYECTADA
-    # -------------------------------------------------
 
-    # Incorporar el último punto real a la proyección.
-    # Esto permite que ambas líneas se unan exactamente
-    # sin perder sus respectivos colores.
+    # PREPARAR SERIE PROYECTADA
 
     punto_union = pd.DataFrame({
         "Fecha": [reales.iloc[-1]["Fecha"]],
@@ -1090,15 +1087,11 @@ if len(consumo_mensual) >= 3:
         ignore_index=True
     )
 
-    # -------------------------------------------------
-    # 5. CREAR GRÁFICO
-    # -------------------------------------------------
 
-    import plotly.graph_objects as go
+    # CREAR GRÁFICO
 
     fig_proyeccion = go.Figure()
 
-    # Línea de consumo real
     fig_proyeccion.add_trace(
         go.Scatter(
             x=reales_grafico["Fecha"],
@@ -1121,7 +1114,6 @@ if len(consumo_mensual) >= 3:
         )
     )
 
-    # Línea de proyección
     fig_proyeccion.add_trace(
         go.Scatter(
             x=proyeccion_grafico["Fecha"],
@@ -1143,10 +1135,6 @@ if len(consumo_mensual) >= 3:
             )
         )
     )
-
-    # -------------------------------------------------
-    # 6. CONFIGURACIÓN VISUAL
-    # -------------------------------------------------
 
     fig_proyeccion.update_layout(
         height=450,
@@ -1176,9 +1164,8 @@ if len(consumo_mensual) >= 3:
         use_container_width=True
     )
 
-    # -------------------------------------------------
-    # 7. MOSTRAR DETALLE DE LA PROYECCIÓN
-    # -------------------------------------------------
+
+    # DETALLE DE LA PROYECCIÓN
 
     st.markdown("### Detalle del promedio móvil")
 
@@ -1217,6 +1204,7 @@ else:
         "registrado para generar la proyección mediante "
         "promedio móvil."
     )
+
 
 # =====================================================
 # 18. PIE DE PÁGINA
