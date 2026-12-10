@@ -1,7 +1,9 @@
-
 import base64
 import requests
 import streamlit as st
+
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 
 # =========================================================
@@ -14,14 +16,17 @@ GITHUB_API_VERSION = "2022-11-28"
 
 def _secret(nombre, default=None):
     """Obtiene un valor desde Streamlit Secrets."""
+
     try:
         return st.secrets.get(nombre, default)
+
     except Exception:
         return default
 
 
 def _config():
     """Obtiene la configuración de GitHub."""
+
     return {
         "token": _secret("GITHUB_TOKEN"),
         "repo": _secret("GITHUB_REPO"),
@@ -31,6 +36,7 @@ def _config():
 
 def gh_disponible():
     """Comprueba si están configuradas las credenciales."""
+
     config = _config()
 
     return all([
@@ -42,6 +48,7 @@ def gh_disponible():
 
 def _headers():
     """Encabezados para solicitudes JSON a GitHub."""
+
     config = _config()
 
     return {
@@ -53,6 +60,7 @@ def _headers():
 
 def _headers_raw():
     """Encabezados para descargar archivos binarios."""
+
     config = _config()
 
     return {
@@ -64,6 +72,7 @@ def _headers_raw():
 
 def limpiar_ruta(ruta):
     """Normaliza las rutas de archivos."""
+
     return str(ruta).replace("\\", "/").strip("/")
 
 
@@ -72,10 +81,14 @@ def limpiar_ruta(ruta):
 # =========================================================
 
 def gh_password_configurada():
+    """Comprueba si existe una contraseña."""
+
     return bool(_secret("CLAVE_SUBIDA"))
 
 
 def gh_password_ok(clave):
+    """Valida la contraseña ingresada."""
+
     clave_correcta = _secret("CLAVE_SUBIDA")
 
     if not clave_correcta:
@@ -89,6 +102,7 @@ def gh_password_ok(clave):
 # =========================================================
 
 def _url_contenido(ruta):
+
     config = _config()
     ruta = limpiar_ruta(ruta)
 
@@ -102,9 +116,13 @@ def gh_diagnostico():
     """Comprueba la conexión con el repositorio."""
 
     if not gh_disponible():
+
         return {
             "ok": False,
-            "mensaje": "Faltan credenciales de GitHub en Streamlit Secrets."
+            "mensaje": (
+                "Faltan credenciales de GitHub "
+                "en Streamlit Secrets."
+            )
         }
 
     config = _config()
@@ -112,6 +130,7 @@ def gh_diagnostico():
     url = f"{GITHUB_API}/repos/{config['repo']}"
 
     try:
+
         respuesta = requests.get(
             url,
             headers=_headers(),
@@ -119,6 +138,7 @@ def gh_diagnostico():
         )
 
         if respuesta.status_code == 200:
+
             return {
                 "ok": True,
                 "mensaje": "Conexión con GitHub correcta."
@@ -133,6 +153,7 @@ def gh_diagnostico():
         }
 
     except requests.RequestException as error:
+
         return {
             "ok": False,
             "mensaje": f"Error de conexión: {error}"
@@ -156,9 +177,11 @@ def _sha_de(ruta):
     )
 
     if respuesta.status_code == 200:
+
         return respuesta.json().get("sha")
 
     if respuesta.status_code == 404:
+
         return None
 
     respuesta.raise_for_status()
@@ -169,10 +192,10 @@ def gh_leer(ruta):
     Descarga un archivo desde GitHub en formato binario.
 
     Funciona con Excel, XLSM y otros archivos.
-    No depende de que GitHub entregue el contenido en Base64.
     """
 
     if not gh_disponible():
+
         raise RuntimeError(
             "GitHub no está configurado correctamente."
         )
@@ -187,21 +210,19 @@ def gh_leer(ruta):
     )
 
     if respuesta.status_code == 404:
+
         return None
 
     respuesta.raise_for_status()
 
-    # Si GitHub entrega el archivo directamente,
-    # devolvemos sus bytes originales.
     contenido = respuesta.content
 
     if not contenido:
+
         raise ValueError(
             f"GitHub devolvió un archivo vacío: {ruta}"
         )
 
-    # Compatibilidad: si GitHub devuelve JSON
-    # en lugar del contenido binario.
     tipo = respuesta.headers.get(
         "Content-Type", ""
     ).lower()
@@ -228,6 +249,7 @@ def gh_listar(ruta="data"):
     """Lista los archivos existentes en una carpeta."""
 
     if not gh_disponible():
+
         return []
 
     config = _config()
@@ -240,6 +262,7 @@ def gh_listar(ruta="data"):
     )
 
     if respuesta.status_code == 404:
+
         return []
 
     respuesta.raise_for_status()
@@ -247,9 +270,93 @@ def gh_listar(ruta="data"):
     datos = respuesta.json()
 
     if isinstance(datos, dict):
+
         return [datos]
 
     return datos
+
+
+# =========================================================
+# FECHA DE ÚLTIMA ACTUALIZACIÓN
+# =========================================================
+
+def gh_fecha_actualizacion(ruta):
+    """
+    Obtiene la fecha del último commit que modificó
+    un archivo en GitHub.
+
+    Convierte la fecha UTC a la zona horaria de Chile.
+
+    Retorna:
+        DD/MM/AAAA HH:MM
+
+    Si no encuentra información, retorna None.
+    """
+
+    if not gh_disponible():
+
+        return None
+
+    config = _config()
+
+    ruta = limpiar_ruta(ruta)
+
+    url = (
+        f"{GITHUB_API}/repos/{config['repo']}/commits"
+    )
+
+    parametros = {
+        "path": ruta,
+        "sha": config["branch"],
+        "per_page": 1
+    }
+
+    try:
+
+        respuesta = requests.get(
+            url,
+            headers=_headers(),
+            params=parametros,
+            timeout=30
+        )
+
+        if respuesta.status_code == 404:
+
+            return None
+
+        respuesta.raise_for_status()
+
+        commits = respuesta.json()
+
+        if not commits:
+
+            return None
+
+        fecha_utc = (
+            commits[0]["commit"]["committer"]["date"]
+        )
+
+        fecha = datetime.fromisoformat(
+            fecha_utc.replace("Z", "+00:00")
+        )
+
+        fecha_chile = fecha.astimezone(
+            ZoneInfo("America/Santiago")
+        )
+
+        return fecha_chile.strftime(
+            "%d/%m/%Y %H:%M"
+        )
+
+    except (
+        requests.RequestException,
+        ValueError,
+        KeyError,
+        TypeError,
+        IndexError
+    ):
+
+        return None
 
 
 # =========================================================
@@ -272,6 +379,7 @@ def _put(ruta, contenido, mensaje, sha=None):
     }
 
     if sha:
+
         datos["sha"] = sha
 
     respuesta = requests.put(
@@ -302,6 +410,7 @@ def gh_guardar(
     """
 
     if not gh_disponible():
+
         raise RuntimeError(
             "GitHub no está configurado correctamente."
         )
@@ -311,6 +420,7 @@ def gh_guardar(
     sha = _sha_de(ruta)
 
     if sha and not reemplazar:
+
         raise FileExistsError(
             f"El archivo {nombre} ya existe en GitHub."
         )
@@ -360,14 +470,17 @@ def gh_eliminar(ruta):
     """Elimina un archivo existente en GitHub."""
 
     if not gh_disponible():
+
         raise RuntimeError(
             "GitHub no está configurado correctamente."
         )
 
     ruta = limpiar_ruta(ruta)
+
     sha = _sha_de(ruta)
 
     if not sha:
+
         return False
 
     _delete(
