@@ -3,6 +3,7 @@ import streamlit as st
 import plotly.express as px
 
 from modules.mrp_reader import cargar_mrp
+from modules.github_storage import gh_fecha_actualizacion
 
 
 # =====================================================
@@ -109,6 +110,62 @@ st.markdown(
     "Análisis de planificación, consumo y nivel de servicio "
     "de materias primas de PRILLEX."
 )
+
+
+# =====================================================
+# 4.1 FECHA DE ÚLTIMA ACTUALIZACIÓN DEL MRP
+# =====================================================
+
+RUTA_MRP_GITHUB = "data/MRP/Planificacion_MRP.xlsm"
+
+fecha_actualizacion_mrp = gh_fecha_actualizacion(
+    RUTA_MRP_GITHUB
+)
+
+if fecha_actualizacion_mrp:
+    texto_fecha_mrp = fecha_actualizacion_mrp
+else:
+    texto_fecha_mrp = "No disponible"
+
+st.html(f"""
+<div style="
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: #E3EFFB;
+    border-left: 7px solid #1E5A89;
+    border-radius: 12px;
+    padding: 18px 24px;
+    margin: 18px 0 22px 0;
+    box-shadow: 0 2px 8px rgba(23, 59, 101, 0.10);
+">
+    <div style="
+        font-size: 30px;
+        line-height: 1;
+    ">🕒</div>
+
+    <div>
+        <div style="
+            color: #173B65;
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            margin-bottom: 5px;
+        ">
+            ÚLTIMA ACTUALIZACIÓN DEL MRP
+        </div>
+
+        <div style="
+            color: #173B65;
+            font-size: 23px;
+            font-weight: 800;
+        ">
+            {texto_fecha_mrp}
+        </div>
+    </div>
+</div>
+""")
+
 
 col_actualizar, col_estado = st.columns([1, 3])
 
