@@ -610,45 +610,44 @@ else:
     )
 
 
+
 # =====================================================
 # 13. ENCABEZADO PRILLEX
 # =====================================================
 
-html_encabezado = """
-<div style="
-    background: linear-gradient(110deg, #153653 0%, #286B9B 100%);
-    padding: 35px;
-    border-radius: 16px;
-    margin-top: 20px;
-    margin-bottom: 25px;
-">
-    <div style="
-        font-size: 13px;
-        font-weight: bold;
-        color: #FFFFFF;
-        letter-spacing: 2px;
-    ">
-        ANÁLISIS INDIVIDUAL
-    </div>
-
-    <div style="
-        font-size: 34px;
-        font-weight: 750;
-        color: #FFFFFF;
-        margin-top: 20px;
-    ">
-        PRILLEX
-    </div>
-
-    <div style="
-        font-size: 17px;
-        color: #FFFFFF;
-        margin-top: 20px;
-    ">
-        Mejillones | Enaex Chile | Centro E002
-    </div>
-</div>
-"""
+html_encabezado = (
+    '<div style="'
+    'background:linear-gradient(110deg,#153653 0%,#286B9B 100%);'
+    'padding:45px 40px;'
+    'border-radius:16px;'
+    'margin-top:20px;'
+    'margin-bottom:25px;'
+    '">'
+    '<div style="'
+    'font-size:13px;'
+    'font-weight:bold;'
+    'color:#FFFFFF;'
+    'letter-spacing:2px;'
+    '">'
+    'ANÁLISIS INDIVIDUAL'
+    '</div>'
+    '<div style="'
+    'font-size:34px;'
+    'font-weight:750;'
+    'color:#FFFFFF;'
+    'margin-top:20px;'
+    '">'
+    'PRILLEX'
+    '</div>'
+    '<div style="'
+    'font-size:17px;'
+    'color:#FFFFFF;'
+    'margin-top:20px;'
+    '">'
+    'Mejillones | Enaex Chile | Centro E002'
+    '</div>'
+    '</div>'
+)
 
 st.markdown(
     html_encabezado,
