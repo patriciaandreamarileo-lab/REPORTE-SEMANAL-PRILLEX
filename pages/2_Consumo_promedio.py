@@ -38,10 +38,35 @@ st.markdown("""
     background-color: #F4F7FB;
 }
 
-.descripcion {
-    color: #64748B;
-    font-size: 16px;
-    margin-bottom: 20px;
+.fecha-actualizacion {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: #E3EFFB;
+    border-left: 7px solid #1E5A89;
+    border-radius: 12px;
+    padding: 18px 24px;
+    margin: 18px 0 22px 0;
+    box-shadow: 0 2px 8px rgba(23, 59, 101, 0.10);
+}
+
+.fecha-icono {
+    font-size: 30px;
+    line-height: 1;
+}
+
+.fecha-titulo {
+    color: #173B65;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    margin-bottom: 5px;
+}
+
+.fecha-valor {
+    color: #173B65;
+    font-size: 23px;
+    font-weight: 800;
 }
 
 div[data-testid="stMetric"] {
@@ -49,33 +74,6 @@ div[data-testid="stMetric"] {
     padding: 16px;
     border-radius: 10px;
     border: 1px solid #E2E8F0;
-}
-
-.fecha-actualizacion {
-    background: linear-gradient(110deg, #153653 0%, #286B9B 100%);
-    padding: 18px 25px;
-    border-radius: 12px;
-    margin-top: 18px;
-    margin-bottom: 25px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 10px;
-    box-shadow: 0 3px 10px rgba(21, 54, 83, 0.15);
-}
-
-.fecha-actualizacion-titulo {
-    color: #FFFFFF;
-    font-size: 15px;
-    font-weight: 700;
-    letter-spacing: 0.5px;
-}
-
-.fecha-actualizacion-valor {
-    color: #FFFFFF;
-    font-size: 23px;
-    font-weight: 800;
 }
 
 </style>
@@ -93,7 +91,7 @@ def cargar_consumo():
 
     if contenido is None:
         raise Exception(
-            "No se encontró el archivo de consumo mensual de PRILLEX en GitHub."
+            "No se encontró el archivo de consumo de PRILLEX en GitHub."
         )
 
     df = pd.read_excel(
@@ -106,7 +104,7 @@ def cargar_consumo():
 
 
 # =====================================================
-# 3.1 FECHA DE ÚLTIMA ACTUALIZACIÓN EN GITHUB
+# 4. FECHA DE ÚLTIMA ACTUALIZACIÓN EN GITHUB
 # =====================================================
 
 @st.cache_data(ttl=300)
@@ -121,7 +119,10 @@ def obtener_fecha_actualizacion_github(ruta):
         if not token or not repositorio:
             return None
 
-        url = f"https://api.github.com/repos/{repositorio}/commits"
+        url = (
+            f"https://api.github.com/repos/"
+            f"{repositorio}/commits"
+        )
 
         respuesta = requests.get(
             url,
@@ -145,7 +146,15 @@ def obtener_fecha_actualizacion_github(ruta):
         if not commits:
             return None
 
-        fecha_utc = commits[0]["commit"]["committer"]["date"]
+        fecha_utc = (
+            commits[0]
+            .get("commit", {})
+            .get("committer", {})
+            .get("date")
+        )
+
+        if not fecha_utc:
+            return None
 
         fecha = datetime.fromisoformat(
             fecha_utc.replace("Z", "+00:00")
@@ -162,7 +171,7 @@ def obtener_fecha_actualizacion_github(ruta):
 
 
 # =====================================================
-# 3.2 CARGAR INFORMACIÓN DE STOCK Y CONSUMO DEL MRP
+# 5. CARGAR INFORMACIÓN DEL MRP
 # =====================================================
 
 @st.cache_data(ttl=300)
@@ -185,29 +194,31 @@ def cargar_datos_mrp():
 
         if "MRP" not in libro.sheetnames:
             raise Exception(
-                "No se encontró la hoja 'MRP' dentro del archivo XLSM."
+                "No se encontró la hoja MRP en el archivo."
             )
 
         hoja = libro["MRP"]
 
-        fechas_actualizacion = [
-            valor
-            for valor in next(
-                hoja.iter_rows(
-                    min_row=6,
-                    max_row=6,
-                    values_only=True
-                )
+        fila_fecha = next(
+            hoja.iter_rows(
+                min_row=6,
+                max_row=6,
+                values_only=True
             )
+        )
+
+        fechas = [
+            valor
+            for valor in fila_fecha
             if isinstance(valor, (datetime, date))
         ]
 
-        if not fechas_actualizacion:
+        if not fechas:
             raise Exception(
-                "No se encontró la fecha de actualización del MRP en la fila 6."
+                "No se encontró la fecha de actualización del MRP."
             )
 
-        fecha_actualizacion = max(fechas_actualizacion)
+        fecha_actualizacion = max(fechas)
 
         mes_actualizacion = (
             fecha_actualizacion.year,
@@ -238,8 +249,7 @@ def cargar_datos_mrp():
 
         if columna_mes is None:
             raise Exception(
-                "No se encontró una columna mensual que coincida "
-                "con la fecha de actualización del MRP."
+                "No se encontró la columna del mes de actualización."
             )
 
         resultados = {}
@@ -344,7 +354,7 @@ def cargar_datos_mrp():
 
 
 # =====================================================
-# 3.3 OBTENER DATOS DEL MATERIAL SELECCIONADO
+# 6. OBTENER DATOS DEL MATERIAL SELECCIONADO
 # =====================================================
 
 def obtener_datos_mrp_material(codigo_material):
@@ -370,7 +380,7 @@ def obtener_datos_mrp_material(codigo_material):
 
 
 # =====================================================
-# 4. ACTUALIZACIÓN MANUAL
+# 7. BOTÓN ACTUALIZAR
 # =====================================================
 
 col_actualizar, col_estado = st.columns([1, 3])
@@ -390,7 +400,7 @@ with col_actualizar:
 
 
 # =====================================================
-# 5. OBTENER INFORMACIÓN
+# 8. CARGAR DATOS DE CONSUMO
 # =====================================================
 
 try:
@@ -415,7 +425,7 @@ except Exception as error:
 
 
 # =====================================================
-# 6. VALIDAR COLUMNAS
+# 9. VALIDAR COLUMNAS
 # =====================================================
 
 columnas_requeridas = [
@@ -443,7 +453,7 @@ if faltantes:
 
 
 # =====================================================
-# 7. LIMPIEZA DE DATOS
+# 10. LIMPIEZA DE DATOS
 # =====================================================
 
 datos = datos_originales.copy()
@@ -529,7 +539,7 @@ datos["Un.medida de entrada"] = (
 
 
 # =====================================================
-# 8. CATÁLOGO DE MATERIAS PRIMAS
+# 11. CATÁLOGO DE MATERIAS PRIMAS
 # =====================================================
 
 catalogo = (
@@ -556,7 +566,7 @@ if catalogo.empty:
 
 
 # =====================================================
-# 9. ENCABEZADO
+# 12. ENCABEZADO Y FECHA DE ACTUALIZACIÓN
 # =====================================================
 
 st.title("Consumo mensual de materias primas")
@@ -565,9 +575,6 @@ st.markdown(
     "Análisis histórico de los movimientos y consumo "
     "de materias primas de PRILLEX."
 )
-
-
-# FECHA DE ÚLTIMA ACTUALIZACIÓN
 
 fecha_actualizacion_consumo = obtener_fecha_actualizacion_github(
     RUTA_CONSUMO
@@ -578,12 +585,23 @@ if fecha_actualizacion_consumo:
     st.markdown(
         f"""
         <div class="fecha-actualizacion">
-            <div class="fecha-actualizacion-titulo">
-                🕒 ÚLTIMA ACTUALIZACIÓN DEL CONSUMO
+
+            <div class="fecha-icono">
+                🕒
             </div>
-            <div class="fecha-actualizacion-valor">
-                {fecha_actualizacion_consumo}
+
+            <div style="flex:1;">
+
+                <div class="fecha-titulo">
+                    ÚLTIMA ACTUALIZACIÓN DEL CONSUMO
+                </div>
+
+                <div class="fecha-valor">
+                    {fecha_actualizacion_consumo}
+                </div>
+
             </div>
+
         </div>
         """,
         unsafe_allow_html=True
@@ -597,23 +615,48 @@ else:
     )
 
 
-encabezado_html = (
-    '<div style="background:linear-gradient(110deg,#153653 0%,#286B9B 100%);'
-    'padding:35px;border-radius:16px;margin-top:20px;margin-bottom:25px;">'
-    '<div style="font-size:13px;font-weight:bold;color:#FFFFFF;letter-spacing:2px;">'
-    'ANÁLISIS INDIVIDUAL'
-    '</div>'
-    '<div style="font-size:34px;font-weight:750;color:#FFFFFF;margin-top:20px;">'
-    'PRILLEX'
-    '</div>'
-    '<div style="font-size:17px;color:#FFFFFF;margin-top:20px;">'
-    'Mejillones | Enaex Chile | Centro E002'
-    '</div>'
-    '</div>'
-)
+# =====================================================
+# 13. ENCABEZADO PRILLEX
+# =====================================================
 
 st.markdown(
-    encabezado_html,
+    """
+    <div style="
+        background:linear-gradient(110deg,#153653 0%,#286B9B 100%);
+        padding:35px;
+        border-radius:16px;
+        margin-top:20px;
+        margin-bottom:25px;
+    ">
+
+        <div style="
+            font-size:13px;
+            font-weight:bold;
+            color:#FFFFFF;
+            letter-spacing:2px;
+        ">
+            ANÁLISIS INDIVIDUAL
+        </div>
+
+        <div style="
+            font-size:34px;
+            font-weight:750;
+            color:#FFFFFF;
+            margin-top:20px;
+        ">
+            PRILLEX
+        </div>
+
+        <div style="
+            font-size:17px;
+            color:#FFFFFF;
+            margin-top:20px;
+        ">
+            Mejillones | Enaex Chile | Centro E002
+        </div>
+
+    </div>
+    """,
     unsafe_allow_html=True
 )
 
@@ -621,7 +664,7 @@ st.divider()
 
 
 # =====================================================
-# 10. BUSCADOR Y SELECTOR DE MATERIAS PRIMAS
+# 14. BUSCADOR DE MATERIAS PRIMAS
 # =====================================================
 
 st.subheader("Selección de materia prima")
@@ -687,7 +730,7 @@ descripcion_seleccionada = seleccion[1]
 
 
 # =====================================================
-# 11. FILTRAR MOVIMIENTOS DEL MATERIAL
+# 15. FILTRAR MOVIMIENTOS DEL MATERIAL
 # =====================================================
 
 datos_material = datos[
@@ -715,7 +758,7 @@ st.caption(
 
 
 # =====================================================
-# 12. UNIDAD DE MEDIDA
+# 16. UNIDAD DE MEDIDA
 # =====================================================
 
 unidades = sorted(
@@ -754,7 +797,7 @@ else:
 
 
 # =====================================================
-# 13. CALCULAR CONSUMO MENSUAL
+# 17. CONSUMO MENSUAL
 # =====================================================
 
 datos_material["Mes"] = (
@@ -771,6 +814,10 @@ consumo_mensual = (
     )
 )
 
+datos_material["Consumo"] = (
+    -datos_material["Ctd.en UM entrada"]
+)
+
 consumo_mensual["Consumo"] = (
     -consumo_mensual["Cantidad_SAP"]
 )
@@ -784,10 +831,8 @@ consumo_mensual = consumo_mensual.sort_values("Fecha")
 
 
 # =====================================================
-# 14. INDICADORES DEL MATERIAL
+# 18. INDICADORES DEL MATERIAL DESDE EL MRP
 # =====================================================
-
-cantidad_movimientos = len(datos_material)
 
 try:
 
@@ -806,7 +851,7 @@ except Exception as error:
     fecha_mrp = None
 
     st.warning(
-        f"No fue posible obtener el stock y el consumo acumulado "
+        f"No fue posible obtener stock y consumo acumulado "
         f"desde el MRP: {error}"
     )
 
@@ -818,7 +863,6 @@ unidad_mostrar = (
 )
 
 col1, col2, col3 = st.columns(3)
-
 
 if stock_actual_mrp is not None:
 
@@ -852,7 +896,7 @@ else:
 
 col3.metric(
     "Movimientos SAP",
-    f"{cantidad_movimientos:,}"
+    f"{len(datos_material):,}"
 )
 
 
@@ -860,8 +904,7 @@ if fecha_mrp:
 
     st.caption(
         f"Stock y consumo acumulado obtenidos del MRP "
-        f"actualizado al {fecha_mrp}. El consumo corresponde "
-        f"al valor de la fila 'Cons. Acu.' en el mes de actualización."
+        f"actualizado al {fecha_mrp}."
     )
 
 
@@ -869,7 +912,7 @@ st.divider()
 
 
 # =====================================================
-# 15. GRÁFICO DE CONSUMO MENSUAL
+# 19. GRÁFICO DE CONSUMO MENSUAL
 # =====================================================
 
 st.subheader("Evolución del consumo mensual")
@@ -948,7 +991,7 @@ st.divider()
 
 
 # =====================================================
-# 16. TABLA DE MOVIMIENTOS SAP
+# 20. TABLA DE MOVIMIENTOS SAP
 # =====================================================
 
 st.subheader("Detalle de movimientos SAP")
@@ -1012,7 +1055,7 @@ st.divider()
 
 
 # =====================================================
-# 17. PROYECCIÓN DE CONSUMO CON PROMEDIO MÓVIL
+# 21. PROYECCIÓN DE CONSUMO CON PROMEDIO MÓVIL
 # =====================================================
 
 st.subheader("Proyección de consumo")
@@ -1061,17 +1104,11 @@ if len(consumo_mensual) >= 3:
 
     datos_futuros = pd.DataFrame(proyecciones)
 
-
-    # PREPARAR SERIE REAL
-
     reales_grafico = reales[
         ["Fecha", "Consumo"]
     ].copy()
 
     reales_grafico["Tipo"] = "Consumo real"
-
-
-    # PREPARAR SERIE PROYECTADA
 
     punto_union = pd.DataFrame({
         "Fecha": [reales.iloc[-1]["Fecha"]],
@@ -1086,9 +1123,6 @@ if len(consumo_mensual) >= 3:
         ],
         ignore_index=True
     )
-
-
-    # CREAR GRÁFICO
 
     fig_proyeccion = go.Figure()
 
@@ -1164,9 +1198,6 @@ if len(consumo_mensual) >= 3:
         use_container_width=True
     )
 
-
-    # DETALLE DE LA PROYECCIÓN
-
     st.markdown("### Detalle del promedio móvil")
 
     detalle_proyeccion = datos_futuros.copy()
@@ -1177,8 +1208,7 @@ if len(consumo_mensual) >= 3:
     )
 
     detalle_proyeccion["Consumo proyectado"] = (
-        detalle_proyeccion["Consumo"]
-        .round(2)
+        detalle_proyeccion["Consumo"].round(2)
     )
 
     detalle_proyeccion = detalle_proyeccion[
@@ -1207,7 +1237,7 @@ else:
 
 
 # =====================================================
-# 18. PIE DE PÁGINA
+# 22. PIE DE PÁGINA
 # =====================================================
 
 st.markdown(
