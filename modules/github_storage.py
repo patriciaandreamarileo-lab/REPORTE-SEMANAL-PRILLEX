@@ -490,3 +490,91 @@ def gh_eliminar(ruta):
     )
 
     return True
+
+# =========================================================
+# FECHA DE ÚLTIMA ACTUALIZACIÓN DE ARCHIVOS EN GITHUB
+# =========================================================
+
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+
+def gh_fecha_actualizacion(ruta):
+    """
+    Obtiene la fecha del último commit que modificó
+    un archivo específico en GitHub.
+
+    Devuelve la fecha en horario de Chile:
+    DD/MM/AAAA HH:MM
+    """
+
+    if not gh_disponible():
+        return None
+
+    config = _config()
+
+    url = (
+        f"{GITHUB_API}/repos/{config['repo']}/commits"
+    )
+
+    parametros = {
+        "path": limpiar_ruta(ruta),
+        "sha": config["branch"],
+        "per_page": 1
+    }
+
+    try:
+
+        respuesta = requests.get(
+            url,
+            headers=_headers(),
+            params=parametros,
+            timeout=30
+        )
+
+        respuesta.raise_for_status()
+
+        commits = respuesta.json()
+
+        if not commits:
+            return None
+
+        fecha = (
+            commits[0]
+            .get("commit", {})
+            .get("author", {})
+            .get("date")
+        )
+
+        if not fecha:
+            fecha = (
+                commits[0]
+                .get("commit", {})
+                .get("committer", {})
+                .get("date")
+            )
+
+        if not fecha:
+            return None
+
+        fecha_utc = datetime.fromisoformat(
+            fecha.replace("Z", "+00:00")
+        )
+
+        fecha_chile = fecha_utc.astimezone(
+            ZoneInfo("America/Santiago")
+        )
+
+        return fecha_chile.strftime("%d/%m/%Y %H:%M")
+
+    except requests.RequestException as error:
+
+        raise RuntimeError(
+            f"No fue posible consultar la fecha en GitHub: {error}"
+        )
+
+    except (ValueError, KeyError, TypeError) as error:
+
+        raise RuntimeError(
+            f"No fue posible interpretar la fecha del archivo: {error}"
+        )
