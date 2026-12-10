@@ -1,7 +1,11 @@
+
 import streamlit as st
 import pandas as pd
 import plotly.express as px
 import unicodedata
+import requests
+from datetime import datetime
+from zoneinfo import ZoneInfo
 from io import BytesIO
 
 from modules.github_storage import gh_leer
@@ -38,6 +42,39 @@ st.markdown("""
     color: #64748B;
     font-size: 16px;
     margin-bottom: 20px;
+}
+
+/* Indicador visible de última actualización */
+
+.fecha-actualizacion {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: #E3EFFB;
+    border-left: 7px solid #1E5A89;
+    border-radius: 12px;
+    padding: 18px 24px;
+    margin: 18px 0 22px 0;
+    box-shadow: 0 2px 8px rgba(23, 59, 101, 0.10);
+}
+
+.fecha-icono {
+    font-size: 30px;
+    line-height: 1;
+}
+
+.fecha-titulo {
+    color: #173B65;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    margin-bottom: 5px;
+}
+
+.fecha-valor {
+    color: #173B65;
+    font-size: 23px;
+    font-weight: 800;
 }
 </style>
 """, unsafe_allow_html=True)
@@ -169,6 +206,70 @@ def cargar_precios():
     ]
 
     return df
+
+
+# =====================================================
+# FECHA DE ÚLTIMA ACTUALIZACIÓN EN GITHUB
+# =====================================================
+
+@st.cache_data(ttl=300)
+def obtener_fecha_actualizacion_github(ruta):
+    """Obtiene la fecha del último commit que modificó el archivo."""
+
+    try:
+        token = st.secrets.get("GITHUB_TOKEN")
+        repositorio = st.secrets.get("GITHUB_REPO")
+        rama = st.secrets.get("GITHUB_BRANCH", "main")
+
+        if not token or not repositorio:
+            return None
+
+        url = f"https://api.github.com/repos/{repositorio}/commits"
+
+        respuesta = requests.get(
+            url,
+            headers={
+                "Authorization": f"Bearer {token}",
+                "Accept": "application/vnd.github+json",
+                "X-GitHub-Api-Version": "2022-11-28"
+            },
+            params={
+                "path": ruta,
+                "sha": rama,
+                "per_page": 1
+            },
+            timeout=20
+        )
+
+        respuesta.raise_for_status()
+
+        commits = respuesta.json()
+
+        if not commits:
+            return None
+
+        fecha_utc = (
+            commits[0]
+            .get("commit", {})
+            .get("committer", {})
+            .get("date")
+        )
+
+        if not fecha_utc:
+            return None
+
+        fecha = datetime.fromisoformat(
+            fecha_utc.replace("Z", "+00:00")
+        )
+
+        fecha_chile = fecha.astimezone(
+            ZoneInfo("America/Santiago")
+        )
+
+        return fecha_chile.strftime("%d/%m/%Y %H:%M")
+
+    except Exception:
+        return None
 
 
 # =====================================================
@@ -646,7 +747,7 @@ if datos_precios.empty:
 
 
 # =====================================================
-# 14. ENCABEZADO
+# 14. ENCABEZADO Y FECHA DE ACTUALIZACIÓN
 # =====================================================
 
 st.title("Evolución de precios")
@@ -658,6 +759,43 @@ st.markdown(
     '</div>',
     unsafe_allow_html=True
 )
+
+# Fecha de actualización del archivo de precios en GitHub
+
+fecha_actualizacion_precios = obtener_fecha_actualizacion_github(
+    RUTA_PRECIOS
+)
+
+if fecha_actualizacion_precios:
+
+    html_fecha = (
+        '<div class="fecha-actualizacion">'
+        '<div class="fecha-icono">🕒</div>'
+        '<div style="flex:1;">'
+        '<div class="fecha-titulo">'
+        'ÚLTIMA ACTUALIZACIÓN DE PRECIOS'
+        '</div>'
+        '<div class="fecha-valor">'
+        f'{fecha_actualizacion_precios}'
+        '</div>'
+        '</div>'
+        '</div>'
+    )
+
+    st.markdown(
+        html_fecha,
+        unsafe_allow_html=True
+    )
+
+else:
+
+    st.warning(
+        "No fue posible obtener la fecha de actualización "
+        "del archivo de precios desde GitHub."
+    )
+
+
+# Encabezado azul de PRILLEX
 
 encabezado = (
     '<div style="'
@@ -1182,4 +1320,3 @@ st.markdown(
     '</div>',
     unsafe_allow_html=True
 )
-
