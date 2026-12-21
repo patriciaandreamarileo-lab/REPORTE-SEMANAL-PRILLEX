@@ -244,6 +244,7 @@ def validar_consumo(archivo):
     return True
 
 
+
 # =====================================================
 # 9. VALIDACIÓN DE PRECIOS
 # =====================================================
@@ -268,15 +269,17 @@ def validar_precios(archivo):
     )
 
     columnas_requeridas = [
-        "Material",
+        "Fecha documento",
         "Centro",
-        "Clase de movimiento",
-        "Fecha contabiliz.",
-        "Pedido",
-        "Moneda",
-        "Impte.mon.local",
-        "Ctd.en UM entrada",
-        "Proveedor"
+        "Documento compras",
+        "Proveedor/Centro suministrador",
+        "Posición",
+        "Material",
+        "Texto breve",
+        "Cantidad de pedido",
+        "Unidad medida pedido",
+        "Precio neto",
+        "Moneda"
     ]
 
     faltantes = [
