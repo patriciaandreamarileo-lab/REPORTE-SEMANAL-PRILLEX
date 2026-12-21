@@ -244,7 +244,6 @@ def validar_consumo(archivo):
     return True
 
 
-
 # =====================================================
 # 9. VALIDACIÓN DE PRECIOS
 # =====================================================
@@ -446,9 +445,11 @@ st.divider()
 st.subheader("Actualización de precios de PRILLEX")
 
 st.markdown(
-    "Carga el Excel exportado desde SAP con los movimientos "
-    "de entrada de mercancías y precios de las materias primas "
-    "de PRILLEX."
+    "Carga el Excel exportado desde SAP con las órdenes "
+    "de compra de materias primas de PRILLEX. "
+    "Se utilizarán la fecha de documento, número de OC, "
+    "material, cantidad, unidad de medida, precio neto "
+    "y moneda."
 )
 
 archivo_precios = st.file_uploader(
@@ -591,4 +592,3 @@ st.markdown(
     """,
     unsafe_allow_html=True
 )
-
