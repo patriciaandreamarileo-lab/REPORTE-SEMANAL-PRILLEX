@@ -1,8 +1,16 @@
+
 import streamlit as st
 
 # =====================================================
 # 1. CONFIGURACIÓN VISUAL
 # =====================================================
+
+st.set_page_config(
+    page_title="Inicio | PRILLEX",
+    page_icon="🏭",
+    layout="wide",
+    initial_sidebar_state="expanded"
+)
 
 st.markdown("""
 <style>
@@ -17,9 +25,7 @@ st.markdown("""
     max-width: 1450px;
 }
 
-h1 {
-    color: #173B65 !important;
-}
+/* TARJETAS */
 
 .tarjeta-titulo {
     color: #173B65;
@@ -39,38 +45,64 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
     border-radius: 12px;
 }
 
+/* ENLACES DE NAVEGACIÓN */
+
+div[data-testid="stPageLink"] a {
+    font-weight: 600;
+}
+
 </style>
 """, unsafe_allow_html=True)
 
 
-
 # =====================================================
-# 2. ENCABEZADO PRINCIPAL
+# 2. ENCABEZADO PRINCIPAL PRILLEX
 # =====================================================
 
 st.html("""
 <div style="
-    background: linear-gradient(110deg, #153653 0%, #286B9B 100%);
-    padding: 35px;
-    border-radius: 16px;
-    margin-bottom: 40px;
+    background: linear-gradient(
+        110deg,
+        #E2BD32 0%,
+        #A39A45 35%,
+        #426B69 68%,
+        #173B55 100%
+    );
+    padding: 32px;
+    border-radius: 15px;
+    margin-bottom: 35px;
+    min-height: 200px;
     color: white;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
 ">
+
+    <div style="
+        font-size: 12px;
+        font-weight: 800;
+        color: #FFFFFF;
+        letter-spacing: 2px;
+        margin-bottom: 30px;
+    ">
+        ANÁLISIS DE PROMEDIOS DE CONSUMO Y PRECIOS
+    </div>
 
     <div style="
         font-size: 30px;
         font-weight: 800;
-        color: white;
-        margin-bottom: 22px;
+        color: #FFFFFF;
+        margin-bottom: 23px;
+        line-height: 1.2;
     ">
-        DASHBOARD DE GESTIÓN DE MATERIAS PRIMAS
+        PRILLEX
     </div>
 
     <div style="
-        font-size: 17px;
+        font-size: 15px;
         color: #FFFFFF;
     ">
-        ENAEX CHILE | Planificación, consumo y análisis de precios
+        Centro SAP: E002
     </div>
 
 </div>
@@ -82,7 +114,12 @@ st.html("""
 # =====================================================
 
 st.markdown(
-    '<h1 style="font-size:38px;">Panel de control</h1>',
+    '<h1 style="'
+    'font-size:30px;'
+    'color:#173B65;'
+    'font-weight:750;'
+    'margin-bottom:5px;'
+    '">Panel de control</h1>',
     unsafe_allow_html=True
 )
 
@@ -90,11 +127,11 @@ st.markdown(
     """
     <p style="
         color:#64748B;
-        font-size:19px;
-        margin-bottom:35px;
+        font-size:17px;
+        margin-bottom:30px;
     ">
         Selecciona el módulo que deseas consultar para acceder
-        a los análisis de materias primas.
+        a los análisis de materias primas de PRILLEX.
     </p>
     """,
     unsafe_allow_html=True
