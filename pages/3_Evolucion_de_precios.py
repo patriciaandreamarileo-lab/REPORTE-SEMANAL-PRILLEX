@@ -923,20 +923,67 @@ if datos_precios.empty:
     st.stop()
 
 
+
 # =====================================================
-# 15. ENCABEZADO Y FECHA DE ACTUALIZACIÓN
+# 15. ENCABEZADO PRILLEX Y FECHA DE ACTUALIZACIÓN
 # =====================================================
 
-st.title("Evolución de precios")
+# ENCABEZADO PRINCIPAL
 
-st.markdown(
-    '<div class="plant-description">'
-    'Análisis histórico de precios de compra de materias '
-    'primas de la planta PRILLEX.'
-    '</div>',
-    unsafe_allow_html=True
-)
+st.html("""
+<div style="
+    background: linear-gradient(
+        110deg,
+        #E2BD32 0%,
+        #A39A45 35%,
+        #426B69 68%,
+        #173B55 100%
+    );
+    padding: 32px;
+    border-radius: 15px;
+    margin-top: 0;
+    margin-bottom: 25px;
+    min-height: 200px;
+    color: white;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+">
 
+    <div style="
+        font-size: 12px;
+        font-weight: 800;
+        color: #FFFFFF;
+        letter-spacing: 2px;
+        margin-bottom: 30px;
+    ">
+        ANÁLISIS DE EVOLUCIÓN DE PRECIOS
+    </div>
+
+    <div style="
+        font-size: 30px;
+        font-weight: 800;
+        color: #FFFFFF;
+        margin-bottom: 23px;
+        line-height: 1.2;
+    ">
+        PRILLEX
+    </div>
+
+    <div style="
+        font-size: 15px;
+        color: #FFFFFF;
+    ">
+        Centro SAP: E002
+    </div>
+
+</div>
+""")
+
+
+# =====================================================
+# FECHA DE ÚLTIMA ACTUALIZACIÓN
+# =====================================================
 
 fecha_actualizacion_precios = (
     obtener_fecha_actualizacion_github(
@@ -944,22 +991,21 @@ fecha_actualizacion_precios = (
     )
 )
 
-
 if fecha_actualizacion_precios:
 
-    html_fecha = (
-        '<div class="fecha-actualizacion">'
-        '<div class="fecha-icono">🕒</div>'
-        '<div style="flex:1;">'
-        '<div class="fecha-titulo">'
-        'ÚLTIMA ACTUALIZACIÓN DE PRECIOS'
-        '</div>'
-        '<div class="fecha-valor">'
-        f'{fecha_actualizacion_precios}'
-        '</div>'
-        '</div>'
-        '</div>'
-    )
+    html_fecha = f"""
+    <div class="fecha-actualizacion">
+        <div class="fecha-icono">🕒</div>
+        <div style="flex:1;">
+            <div class="fecha-titulo">
+                ÚLTIMA ACTUALIZACIÓN DE PRECIOS
+            </div>
+            <div class="fecha-valor">
+                {fecha_actualizacion_precios}
+            </div>
+        </div>
+    </div>
+    """
 
     st.markdown(
         html_fecha,
@@ -972,49 +1018,7 @@ else:
         "No fue posible obtener la fecha de actualización "
         "del archivo de precios desde GitHub."
     )
-
-
-# Encabezado azul de PRILLEX
-
-encabezado = (
-    '<div style="'
-    'background:linear-gradient(110deg,#173B65,#245A91);'
-    'padding:28px;'
-    'border-radius:12px;'
-    'margin-bottom:25px;'
-    '">'
-    '<div style="'
-    'color:#DCEAF8;'
-    'font-size:13px;'
-    'font-weight:600;'
-    'letter-spacing:1.5px;'
-    '">'
-    'ANÁLISIS INDIVIDUAL'
-    '</div>'
-    '<div style="'
-    'color:white;'
-    'font-size:30px;'
-    'font-weight:700;'
-    'margin-top:5px;'
-    '">'
-    'PRILLEX'
-    '</div>'
-    '<div style="'
-    'color:#DCEAF8;'
-    'font-size:15px;'
-    'margin-top:5px;'
-    '">'
-    'Mejillones | Enaex Chile | Centro E002'
-    '</div>'
-    '</div>'
-)
-
-st.markdown(
-    encabezado,
-    unsafe_allow_html=True
-)
-
-
+ 
 # =====================================================
 # 16. MATERIAS PRIMAS CON MAYORES VARIACIONES
 # =====================================================
