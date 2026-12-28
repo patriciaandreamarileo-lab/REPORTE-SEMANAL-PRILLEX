@@ -1,3 +1,4 @@
+
 import pandas as pd
 import streamlit as st
 import plotly.express as px
@@ -29,6 +30,12 @@ st.markdown("""
 
 .stApp {
     background-color: #F4F7FB;
+}
+
+.main .block-container {
+    padding-top: 1.5rem;
+    padding-bottom: 2rem;
+    max-width: 1450px;
 }
 
 .section-title {
@@ -101,19 +108,61 @@ def mostrar_tabla(df, columnas):
 
 
 # =====================================================
-# 4. CARGA DEL MRP DESDE GITHUB
+# 4. ENCABEZADO PRINCIPAL PRILLEX
 # =====================================================
 
-st.title("Análisis por planta")
+st.html("""
+<div style="
+    background: linear-gradient(
+        110deg,
+        #E2BD32 0%,
+        #A39A45 35%,
+        #426B69 68%,
+        #173B55 100%
+    );
+    padding: 32px;
+    border-radius: 15px;
+    margin-bottom: 25px;
+    min-height: 200px;
+    color: white;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+">
 
-st.markdown(
-    "Análisis de planificación, consumo y nivel de servicio "
-    "de materias primas de PRILLEX."
-)
+    <div style="
+        font-size: 12px;
+        font-weight: 800;
+        color: #FFFFFF;
+        letter-spacing: 2px;
+        margin-bottom: 30px;
+    ">
+        ANÁLISIS DE INVENTARIO Y NIVEL DE SERVICIO
+    </div>
+
+    <div style="
+        font-size: 30px;
+        font-weight: 800;
+        color: #FFFFFF;
+        margin-bottom: 23px;
+        line-height: 1.2;
+    ">
+        PRILLEX
+    </div>
+
+    <div style="
+        font-size: 15px;
+        color: #FFFFFF;
+    ">
+        Centro SAP: E002
+    </div>
+
+</div>
+""")
 
 
 # =====================================================
-# 4.1 FECHA DE ÚLTIMA ACTUALIZACIÓN DEL MRP
+# 5. CARGA DEL MRP DESDE GITHUB
 # =====================================================
 
 RUTA_MRP_GITHUB = "data/MRP/Planificacion_MRP.xlsm"
@@ -127,6 +176,7 @@ if fecha_actualizacion_mrp:
 else:
     texto_fecha_mrp = "No disponible"
 
+
 st.html(f"""
 <div style="
     display: flex;
@@ -139,6 +189,7 @@ st.html(f"""
     margin: 18px 0 22px 0;
     box-shadow: 0 2px 8px rgba(23, 59, 101, 0.10);
 ">
+
     <div style="
         font-size: 30px;
         line-height: 1;
@@ -163,9 +214,14 @@ st.html(f"""
             {texto_fecha_mrp}
         </div>
     </div>
+
 </div>
 """)
 
+
+# =====================================================
+# 5.1 BOTÓN DE ACTUALIZACIÓN
+# =====================================================
 
 col_actualizar, col_estado = st.columns([1, 3])
 
@@ -197,7 +253,7 @@ except Exception as error:
 
 
 # =====================================================
-# 5. VALIDACIÓN DE COLUMNAS
+# 6. VALIDACIÓN DE COLUMNAS
 # =====================================================
 
 COLUMNAS_NECESARIAS = [
@@ -234,7 +290,7 @@ if faltantes:
 
 
 # =====================================================
-# 6. FILTRAR PRILLEX (E002)
+# 7. FILTRAR PRILLEX (E002)
 # =====================================================
 
 datos_mrp = datos_mrp.copy()
@@ -263,7 +319,7 @@ if datos_prillex.empty:
 
 
 # =====================================================
-# 7. FILTRAR MATERIAS PRIMAS ACTIVAS
+# 8. FILTRAR MATERIAS PRIMAS ACTIVAS
 # =====================================================
 
 datos_prillex["MMPP Activa"] = (
@@ -294,7 +350,7 @@ if datos_activos.empty:
 
 
 # =====================================================
-# 8. CONVERSIÓN DE COLUMNAS NUMÉRICAS
+# 9. CONVERSIÓN DE COLUMNAS NUMÉRICAS
 # =====================================================
 
 COLUMNAS_NUMERICAS = [
@@ -321,46 +377,6 @@ datos_activos["NS Corregido"] = (
 datos_activos["NS"] = (
     normalizar_texto(datos_activos["NS"])
 )
-
-
-# =====================================================
-# 9. ENCABEZADO DE PRILLEX
-# =====================================================
-
-st.html("""
-<div style="
-    background: linear-gradient(110deg, #123454, #24669A);
-    padding: 28px;
-    border-radius: 14px;
-    margin-bottom: 20px;
-    color: white;
-">
-    <div style="
-        font-size: 13px;
-        font-weight: bold;
-        letter-spacing: 2px;
-        color: #DCEAF7;
-    ">
-        ANÁLISIS INDIVIDUAL
-    </div>
-
-    <h2 style="
-        color: white;
-        font-size: 30px;
-        margin-top: 10px;
-        margin-bottom: 5px;
-    ">
-        PRILLEX
-    </h2>
-
-    <p style="
-        color: #DCEAF7;
-        margin: 0;
-    ">
-        Mejillones | Enaex Chile | Centro E002
-    </p>
-</div>
-""")
 
 
 # =====================================================
