@@ -1,3 +1,4 @@
+
 import streamlit as st
 import pandas as pd
 import plotly.express as px
@@ -565,17 +566,64 @@ if catalogo.empty:
     st.stop()
 
 
+# =====================================================
+# 12. ENCABEZADO PRINCIPAL PRILLEX
+# =====================================================
+
+st.html("""
+<div style="
+    background: linear-gradient(
+        110deg,
+        #E2BD32 0%,
+        #A39A45 35%,
+        #426B69 68%,
+        #173B55 100%
+    );
+    padding: 32px;
+    border-radius: 15px;
+    margin-top: 0;
+    margin-bottom: 25px;
+    min-height: 200px;
+    color: white;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+">
+
+    <div style="
+        font-size: 12px;
+        font-weight: 800;
+        color: #FFFFFF;
+        letter-spacing: 2px;
+        margin-bottom: 30px;
+    ">
+        ANÁLISIS DE CONSUMO Y PROYECCIÓN DE MATERIAS PRIMAS
+    </div>
+
+    <div style="
+        font-size: 30px;
+        font-weight: 800;
+        color: #FFFFFF;
+        margin-bottom: 23px;
+        line-height: 1.2;
+    ">
+        PRILLEX
+    </div>
+
+    <div style="
+        font-size: 15px;
+        color: #FFFFFF;
+    ">
+        Centro SAP: E002
+    </div>
+
+</div>
+""")
+
 
 # =====================================================
-# 12. ENCABEZADO Y FECHA DE ACTUALIZACIÓN
+# 12.1 FECHA DE ÚLTIMA ACTUALIZACIÓN
 # =====================================================
-
-st.title("Consumo mensual de materias primas")
-
-st.markdown(
-    "Análisis histórico de los movimientos y consumo "
-    "de materias primas de PRILLEX."
-)
 
 fecha_actualizacion_consumo = obtener_fecha_actualizacion_github(
     RUTA_CONSUMO
@@ -610,52 +658,8 @@ else:
     )
 
 
-
 # =====================================================
-# 13. ENCABEZADO PRILLEX
-# =====================================================
-
-html_encabezado = (
-    '<div style="'
-    'background:linear-gradient(110deg,#153653 0%,#286B9B 100%);'
-    'padding:45px 40px;'
-    'border-radius:16px;'
-    'margin-top:20px;'
-    'margin-bottom:25px;'
-    '">'
-    '<div style="'
-    'font-size:13px;'
-    'font-weight:bold;'
-    'color:#FFFFFF;'
-    'letter-spacing:2px;'
-    '">'
-    'ANÁLISIS INDIVIDUAL'
-    '</div>'
-    '<div style="'
-    'font-size:34px;'
-    'font-weight:750;'
-    'color:#FFFFFF;'
-    'margin-top:20px;'
-    '">'
-    'PRILLEX'
-    '</div>'
-    '<div style="'
-    'font-size:17px;'
-    'color:#FFFFFF;'
-    'margin-top:20px;'
-    '">'
-    'Mejillones | Enaex Chile | Centro E002'
-    '</div>'
-    '</div>'
-)
-
-st.markdown(
-    html_encabezado,
-    unsafe_allow_html=True
-)
-
-# =====================================================
-# 14. BUSCADOR DE MATERIAS PRIMAS
+# 13. BUSCADOR DE MATERIAS PRIMAS
 # =====================================================
 
 st.subheader("Selección de materia prima")
@@ -721,7 +725,7 @@ descripcion_seleccionada = seleccion[1]
 
 
 # =====================================================
-# 15. FILTRAR MOVIMIENTOS DEL MATERIAL
+# 14. FILTRAR MOVIMIENTOS DEL MATERIAL
 # =====================================================
 
 datos_material = datos[
@@ -749,7 +753,7 @@ st.caption(
 
 
 # =====================================================
-# 16. UNIDAD DE MEDIDA
+# 15. UNIDAD DE MEDIDA
 # =====================================================
 
 unidades = sorted(
@@ -788,7 +792,7 @@ else:
 
 
 # =====================================================
-# 17. CONSUMO MENSUAL
+# 16. CONSUMO MENSUAL
 # =====================================================
 
 datos_material["Mes"] = (
@@ -822,7 +826,7 @@ consumo_mensual = consumo_mensual.sort_values("Fecha")
 
 
 # =====================================================
-# 18. INDICADORES DEL MATERIAL DESDE EL MRP
+# 17. INDICADORES DEL MATERIAL DESDE EL MRP
 # =====================================================
 
 try:
@@ -903,7 +907,7 @@ st.divider()
 
 
 # =====================================================
-# 19. GRÁFICO DE CONSUMO MENSUAL
+# 18. GRÁFICO DE CONSUMO MENSUAL
 # =====================================================
 
 st.subheader("Evolución del consumo mensual")
@@ -982,7 +986,7 @@ st.divider()
 
 
 # =====================================================
-# 20. TABLA DE MOVIMIENTOS SAP
+# 19. TABLA DE MOVIMIENTOS SAP
 # =====================================================
 
 st.subheader("Detalle de movimientos SAP")
@@ -1046,7 +1050,7 @@ st.divider()
 
 
 # =====================================================
-# 21. PROYECCIÓN DE CONSUMO CON PROMEDIO MÓVIL
+# 20. PROYECCIÓN DE CONSUMO CON PROMEDIO MÓVIL
 # =====================================================
 
 st.subheader("Proyección de consumo")
@@ -1228,7 +1232,7 @@ else:
 
 
 # =====================================================
-# 22. PIE DE PÁGINA
+# 21. PIE DE PÁGINA
 # =====================================================
 
 st.markdown(
